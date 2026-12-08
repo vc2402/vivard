@@ -228,6 +228,12 @@ type ClientOptions struct {
 	Components      map[string]VCOptionComponentSpec `json:"components"`
 	ApolloClientVar string                           `json:"apollo_client_var"`
 	OutputDir       string                           `json:"output_dir"`
+	// Vue3 - generate components for Vue 3 (composition api, <script setup>) and Vuetify 4 instead of Vue 2
+	Vue3 bool `json:"vue3"`
+	// Vue3ApolloClientImport - import statement(s) required by ApolloClientVar in Vue 3 components
+	Vue3ApolloClientImport string `json:"vue3_apollo_client_import"`
+	// Vue3ApolloClientSetup - code for <script setup> that prepares ApolloClientVar in Vue 3 components
+	Vue3ApolloClientSetup string `json:"vue3_apollo_client_setup"`
 }
 type ClientGenerator struct {
 	desc    *gen.Package
@@ -272,6 +278,9 @@ func (cg *ClientGenerator) Prepare(desc *gen.Package) error {
 	cg.desc = desc
 	if _, err := desc.Options().CustomToStruct(VCOptions, &cg.options); err != nil {
 		desc.AddWarning(fmt.Sprintf("problem while setting custom options for vue: %v", err))
+	}
+	if cg.options.Vue3 {
+		cg.setVue3Defaults()
 	}
 	if cg.options.ApolloClientVar == "" {
 		cg.options.ApolloClientVar = vcoApolloClientDef
@@ -461,7 +470,11 @@ func (cg *ClientGenerator) Generate(b *gen.Builder) (err error) {
 	}
 	for _, e := range b.File.Enums {
 		outDir := cg.getOutputDirForEnum(e)
-		err := cg.generateEnum(outDir, e)
+		generate := cg.generateEnum
+		if cg.options.Vue3 {
+			generate = cg.generateEnumV3
+		}
+		err := generate(outDir, e)
 		if err != nil {
 			return err
 		}
@@ -475,6 +488,9 @@ func (cg *ClientGenerator) generateFor(outDir string, e *gen.Entity) (err error)
 	}
 	if ignore, ok := e.Annotations.GetBoolAnnotation(vueAnnotation, vueAnnotationIgnore); ok && ignore {
 		return
+	}
+	if cg.options.Vue3 {
+		return cg.generateForV3(outDir, e)
 	}
 
 	if e.HasModifier(gen.TypeModifierConfig) {

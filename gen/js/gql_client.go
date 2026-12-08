@@ -18,6 +18,8 @@ const (
 	GQLClientOptions         = "gql-ts"
 	GQLClientPathOption      = "path"
 	GQLClientNamespaceOption = "useNamespace"
+	// GQLClientApollo3Option - use ApolloClient from @apollo/client (v3; e.g. for Vue 3 with @vue/apollo-composable)
+	GQLClientApollo3Option = "apollo3"
 
 	Annotation             = "js"
 	AnnotationName         = "name"
@@ -47,6 +49,7 @@ const (
 	// JSFTitle = "title"
 )
 const apolloClientInclude = "import { ApolloClient } from 'apollo-client';\n"
+const apollo3ClientInclude = "import type { ApolloClient } from '@apollo/client/core';\n"
 const gqlInclude = "import gql from 'graphql-tag';\n"
 
 const CodeFragmentModule = "ts"
@@ -72,6 +75,7 @@ type GQLCLientGenerator struct {
 	vivardGenerated bool
 	useNS           bool
 	outputPath      string
+	apollo3         bool
 }
 
 type Imports map[string][]string
@@ -103,6 +107,9 @@ func (cg *GQLCLientGenerator) SetOptions(options any) error {
 		}
 		if p, ok := opts[GQLClientPathOption].(string); ok {
 			cg.outputPath = p
+		}
+		if p, ok := opts[GQLClientApollo3Option].(bool); ok {
+			cg.apollo3 = p
 		}
 	}
 	return nil
@@ -233,7 +240,11 @@ func (cg *GQLCLientGenerator) Generate(b *gen.Builder) (err error) {
 	}
 	defer outFile.Close()
 	outFile.WriteString(fmt.Sprintf("/*Code generated from file %s by vivgen. DO NOT EDIT.*/\n\n", b.File.FileName))
-	outFile.WriteString(apolloClientInclude)
+	if cg.apollo3 {
+		outFile.WriteString(apollo3ClientInclude)
+	} else {
+		outFile.WriteString(apolloClientInclude)
+	}
 	outFile.WriteString(gqlInclude)
 	imports := Imports{}
 	cfc := CodeFragmentContext{

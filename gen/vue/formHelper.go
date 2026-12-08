@@ -198,6 +198,7 @@ func (cg *ClientGenerator) newFormHelper(
 		}
 		typesFromTS[path] = []string{tip}
 	}
+	th.addTypeFromTS = addTypeFromTs
 	funcs := template.FuncMap{
 		"Label": func(f fieldDescriptor) string { return f.title },
 		"Rows": func(it interface{}) [][]fieldDescriptor {
@@ -1087,13 +1088,7 @@ import {RoundNumber} from '@/filters/numberFilter';
 			return ""
 		},
 		"FlexFieldStyles": func(f fieldDescriptor) string {
-			var width string
-			if w, ok := f.ann.getString(vcaWidth); ok {
-				width = w
-			} else if w, ok := f.ann.getInt(vcaWidth); ok {
-				width = fmt.Sprintf("%dpx", w)
-			}
-			if width != "" {
+			if width := flexFieldWidth(f); width != "" {
 				return fmt.Sprintf(`style="width: %s"`, width)
 			}
 			return ""
@@ -1144,6 +1139,9 @@ import {RoundNumber} from '@/filters/numberFilter';
 		},
 	}
 	th.templ.Funcs(funcs)
+	if cg.options.Vue3 {
+		th.templ.Funcs(cg.getVue3FuncMap(th))
+	}
 	return th, nil
 }
 
@@ -1212,4 +1210,14 @@ func (ctx helperContext) getComponentDescriptor(name string) (cd componentDescri
 
 func (ctx helperContext) setComponentDescriptor(name string, componentName string, path string) {
 	ctx.components[name] = componentDescriptor{name: componentName, path: path}
+}
+
+func flexFieldWidth(f fieldDescriptor) string {
+	if w, ok := f.ann.getString(vcaWidth); ok {
+		return w
+	}
+	if w, ok := f.ann.getInt(vcaWidth); ok {
+		return fmt.Sprintf("%dpx", w)
+	}
+	return ""
 }

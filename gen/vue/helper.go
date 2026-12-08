@@ -21,6 +21,7 @@ type helper struct {
 	ctx                helperContext
 	components         map[string]vcComponentDescriptor
 	lateInitComponents map[string]vcComponentDescriptor
+	addTypeFromTS      func(path string, tip string)
 }
 
 type annotationSet []*gen.Annotation

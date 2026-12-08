@@ -14,6 +14,9 @@ import (
 const TabAsSpace = "  "
 
 func (ch *configHelper) generate() error {
+	if ch.cg.options.Vue3 {
+		return ch.generateV3()
+	}
 	tabs := ch.e.Annotations.GetBoolAnnotationDef(gen.AnnotationConfig, vueTabsAnnotation, false)
 	if tabs {
 		ch.parse(configTabsHTMLTemplate).
@@ -496,6 +499,9 @@ import {RoundNumber} from '@/filters/numberFilter';
 	}
 
 	th.templ.Funcs(funcs)
+	if cg.options.Vue3 {
+		th.templ.Funcs(cg.getVue3CommonFuncMap())
+	}
 	return th, nil
 }
 
